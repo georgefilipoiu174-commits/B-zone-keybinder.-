@@ -1,5 +1,5 @@
 
-package samp.keybinder
+package ro.bzone.keybinder
 
 import android.app.Service
 import android.content.ClipData
