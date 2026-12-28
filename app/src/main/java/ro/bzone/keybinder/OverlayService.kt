@@ -126,11 +126,11 @@ class OverlayService : Service() {
         }
     }
 
-    // BULA BZ
+    // BULA SAMP
     private fun showBubble() {
 
         val b = Button(this).apply {
-            text = "BZ"
+            text = "SAMP"
             textSize = 17f
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(20, 120, 220))
@@ -162,7 +162,7 @@ class OverlayService : Service() {
 
         // BARA DE TITLU - POATE FI MUTATA
         val title = TextView(this).apply {
-            text = "B-ZONE KEYBINDER"
+            text = "SAMP KeyBinder"
             setTextColor(Color.WHITE)
             textSize = 18f
             gravity = Gravity.CENTER
