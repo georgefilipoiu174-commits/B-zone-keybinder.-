@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -32,12 +33,14 @@ class ChatAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     fun executeCommand(command: String) {
+        if (command.isBlank()) return
+
         val width = resources.displayMetrics.widthPixels.toFloat()
         val height = resources.displayMetrics.heightPixels.toFloat()
 
-        // Atinge zona de chat din partea de sus.
+        // Atinge zona de chat, la aproximativ 25% din inaltime.
         val path = Path().apply {
-            moveTo(width / 2f, height * 0.25f)
+            moveTo(width * 0.30f, height * 0.25f)
         }
 
         val gesture = GestureDescription.Builder()
@@ -48,15 +51,23 @@ class ChatAccessibilityService : AccessibilityService() {
             )
             .build()
 
-        dispatchGesture(gesture, object : GestureResultCallback() {
-            override fun onCompleted(
-                gestureDescription: GestureDescription?
-            ) {
-                handler.postDelayed({
-                    writeAndSend(command)
-                }, 700)
-            }
-        }, null)
+        dispatchGesture(
+            gesture,
+            object : GestureResultCallback() {
+                override fun onCompleted(
+                    gestureDescription: GestureDescription?
+                ) {
+                    handler.postDelayed({
+                        writeAndSend(command)
+                    }, 1000)
+                }
+
+                override fun onCancelled(
+                    gestureDescription: GestureDescription?
+                ) {}
+            },
+            null
+        )
     }
 
     private fun writeAndSend(command: String) {
@@ -74,18 +85,29 @@ class ChatAccessibilityService : AccessibilityService() {
             )
         }
 
-        editText.performAction(
+        val inserted = editText.performAction(
             AccessibilityNodeInfo.ACTION_SET_TEXT,
             arguments
         )
 
+        if (!inserted) return
+
         handler.postDelayed({
             val currentRoot = rootInActiveWindow ?: return@postDelayed
+            val currentEdit = findEditable(currentRoot) ?: return@postDelayed
 
-            findSendButton(currentRoot)?.performAction(
-                AccessibilityNodeInfo.ACTION_CLICK
+            val enter = Bundle().apply {
+                putInt(
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT,
+                    0
+                )
+            }
+
+            // Incercare de trimitere prin actiunea editorului.
+            currentEdit.performAction(
+                AccessibilityNodeInfo.ACTION_IME_ENTER
             )
-        }, 400)
+        }, 500)
     }
 
     private fun findEditable(
@@ -103,29 +125,9 @@ class ChatAccessibilityService : AccessibilityService() {
         return null
     }
 
-    private fun findSendButton(
-        node: AccessibilityNodeInfo
-    ): AccessibilityNodeInfo? {
-
-        val text = node.text?.toString()?.lowercase() ?: ""
-
-        if (node.isClickable &&
-            (text == "send" || text == "trimite")
-        ) {
-            return node
-        }
-
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            val result = findSendButton(child)
-            if (result != null) return result
-        }
-
-        return null
-    }
-
     override fun onDestroy() {
         instance = null
+        handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 }
