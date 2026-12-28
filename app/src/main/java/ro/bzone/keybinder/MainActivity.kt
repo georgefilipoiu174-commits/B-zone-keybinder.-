@@ -30,42 +30,47 @@ class MainActivity : Activity() {
         })
 
         addButton("Pornește meniul") {
-            if (!Settings.canDrawOverlays(this)) {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-                startActivity(intent)
-            } else {
-                startService(
-                    Intent(this, OverlayService::class.java)
-                )
-                Toast.makeText(this, "Meniul a pornit", Toast.LENGTH_SHORT).show()
-            }
+            startOverlay()
         }
 
         addButton("Fereastră flotantă") {
-            if (!Settings.canDrawOverlays(this)) {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                )
-            } else {
-                startService(Intent(this, OverlayService::class.java))
-            }
+            startOverlay()
         }
 
         addButton("Binduri") {
-            Toast.makeText(this, "Editorul de binduri urmează să fie adăugat", Toast.LENGTH_SHORT).show()
+            startActivity(
+                Intent(this, BindActivity::class.java)
+            )
         }
 
         addButton("Setări") {
-            Toast.makeText(this, "Setările urmează să fie adăugate", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Setările vor fi adăugate în continuare",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         setContentView(layout)
+    }
+
+    private fun startOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+        } else {
+            startService(
+                Intent(this, OverlayService::class.java)
+            )
+            Toast.makeText(
+                this,
+                "Fereastra flotantă a pornit",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun addButton(title: String, action: () -> Unit) {
