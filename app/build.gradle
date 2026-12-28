@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'ro.bzone.keybinder'
+    namespace 'samp.keybinder'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'ro.bzone.keybinder'
+        applicationId 'samp.keybinder'
         minSdk 26
         targetSdk 28
         versionCode 1
