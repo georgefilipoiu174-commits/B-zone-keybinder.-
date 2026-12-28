@@ -4,6 +4,7 @@ package ro.bzone.keybinder
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -14,6 +15,10 @@ class ChatAccessibilityService : AccessibilityService() {
 
     companion object {
         var instance: ChatAccessibilityService? = null
+
+        fun sendCommand(command: String) {
+            instance?.executeCommand(command)
+        }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -44,19 +49,25 @@ class ChatAccessibilityService : AccessibilityService() {
             .build()
 
         dispatchGesture(gesture, object : GestureResultCallback() {
-            override fun onCompleted(gestureDescription: GestureDescription?) {
+
+            override fun onCompleted(
+                gestureDescription: GestureDescription?
+            ) {
                 handler.postDelayed({
-                    checkChatField()
+                    writeCommand(command)
                 }, 1000)
             }
 
-            override fun onCancelled(gestureDescription: GestureDescription?) {
+            override fun onCancelled(
+                gestureDescription: GestureDescription?
+            ) {
                 showMessage("Atingerea a fost anulată")
             }
+
         }, null)
     }
 
-    private fun checkChatField() {
+    private fun writeCommand(command: String) {
         val root = rootInActiveWindow
 
         if (root == null) {
@@ -67,9 +78,30 @@ class ChatAccessibilityService : AccessibilityService() {
         val editText = findEditable(root)
 
         if (editText == null) {
-            showMessage("Chatul nu este detectat ca EditText")
+            showMessage("Chatul nu este detectat")
+            return
+        }
+
+        editText.performAction(
+            AccessibilityNodeInfo.ACTION_FOCUS
+        )
+
+        val arguments = Bundle().apply {
+            putCharSequence(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                command
+            )
+        }
+
+        val success = editText.performAction(
+            AccessibilityNodeInfo.ACTION_SET_TEXT,
+            arguments
+        )
+
+        if (success) {
+            showMessage("Comanda $command a fost introdusă")
         } else {
-            showMessage("Câmpul de chat a fost detectat")
+            showMessage("Câmp găsit, dar scrierea a eșuat")
         }
     }
 
@@ -82,6 +114,7 @@ class ChatAccessibilityService : AccessibilityService() {
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             val result = findEditable(child)
+
             if (result != null) return result
         }
 
