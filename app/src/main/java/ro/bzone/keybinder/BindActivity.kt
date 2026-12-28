@@ -1,5 +1,5 @@
 
-package ro.keybinder
+package ro.bzone.keybinder
 
 import android.app.Activity
 import android.os.Bundle
