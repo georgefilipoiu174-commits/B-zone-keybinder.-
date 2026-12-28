@@ -1,5 +1,5 @@
 
-package ro.bzone.keybinder
+package samp.keybinder
 
 import android.app.Service
 import android.content.ClipData
@@ -45,7 +45,6 @@ class OverlayService : Service() {
         flags: Int,
         startId: Int
     ): Int {
-
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
 
         if (bubble == null) showBubble()
@@ -53,8 +52,8 @@ class OverlayService : Service() {
         return START_STICKY
     }
 
-    private fun params(w: Int, h: Int): WindowManager.LayoutParams {
-        return WindowManager.LayoutParams(
+    private fun params(w: Int, h: Int) =
+        WindowManager.LayoutParams(
             w,
             h,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -66,15 +65,12 @@ class OverlayService : Service() {
             x = dp(20)
             y = dp(180)
         }
-    }
 
-    // MUTARE FEREASTRA
     private fun makeDraggable(
         view: View,
         layoutParams: WindowManager.LayoutParams,
         onClick: (() -> Unit)? = null
     ) {
-
         var startX = 0
         var startY = 0
         var touchX = 0f
@@ -82,9 +78,7 @@ class OverlayService : Service() {
         var moved = false
 
         view.setOnTouchListener { _, event ->
-
             when (event.action) {
-
                 MotionEvent.ACTION_DOWN -> {
                     startX = layoutParams.x
                     startY = layoutParams.y
@@ -95,13 +89,10 @@ class OverlayService : Service() {
                 }
 
                 MotionEvent.ACTION_MOVE -> {
-
                     val dx = (event.rawX - touchX).toInt()
                     val dy = (event.rawY - touchY).toInt()
 
-                    if (abs(dx) > 5 || abs(dy) > 5) {
-                        moved = true
-                    }
+                    if (abs(dx) > 5 || abs(dy) > 5) moved = true
 
                     if (moved) {
                         layoutParams.x = startX + dx
@@ -109,10 +100,8 @@ class OverlayService : Service() {
 
                         try {
                             wm.updateViewLayout(view, layoutParams)
-                        } catch (_: Exception) {
-                        }
+                        } catch (_: Exception) {}
                     }
-
                     true
                 }
 
@@ -126,9 +115,7 @@ class OverlayService : Service() {
         }
     }
 
-    // BULA SAMP
     private fun showBubble() {
-
         val b = Button(this).apply {
             text = "SAMP"
             textSize = 17f
@@ -137,32 +124,23 @@ class OverlayService : Service() {
         }
 
         val p = params(dp(65), dp(65))
-
         bubble = b
-
         wm.addView(b, p)
 
         makeDraggable(b, p) {
-            if (panel == null) {
-                showPanel()
-            } else {
-                hidePanel()
-            }
+            if (panel == null) showPanel() else hidePanel()
         }
     }
 
-    // MENIU PRINCIPAL
     private fun showPanel() {
-
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
             setBackgroundColor(Color.rgb(32, 38, 48))
         }
 
-        // BARA DE TITLU - POATE FI MUTATA
         val title = TextView(this).apply {
-            text = "SAMP KeyBinder"
+            text = "SAMP KEYBINDER"
             setTextColor(Color.WHITE)
             textSize = 18f
             gravity = Gravity.CENTER
@@ -170,45 +148,21 @@ class OverlayService : Service() {
             setBackgroundColor(Color.rgb(20, 90, 160))
         }
 
-        box.addView(
-            title,
-            LinearLayout.LayoutParams(
-                -1,
-                dp(55)
-            )
-        )
+        box.addView(title, LinearLayout.LayoutParams(-1, dp(55)))
 
-        // REDIMENSIONARE
         val resizeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
 
-        val smaller = Button(this).apply {
-            text = "− Micșorează"
-        }
+        val smaller = Button(this).apply { text = "− Micșorează" }
+        val bigger = Button(this).apply { text = "+ Mărește" }
 
-        val bigger = Button(this).apply {
-            text = "+ Mărește"
-        }
-
-        resizeRow.addView(
-            smaller,
-            LinearLayout.LayoutParams(0, dp(48), 1f)
-        )
-
-        resizeRow.addView(
-            bigger,
-            LinearLayout.LayoutParams(0, dp(48), 1f)
-        )
-
+        resizeRow.addView(smaller, LinearLayout.LayoutParams(0, dp(48), 1f))
+        resizeRow.addView(bigger, LinearLayout.LayoutParams(0, dp(48), 1f))
         box.addView(resizeRow)
 
-        // LISTA DE COMENZI
-        val prefs = getSharedPreferences(
-            "commands",
-            Context.MODE_PRIVATE
-        )
+        val prefs = getSharedPreferences("commands", Context.MODE_PRIVATE)
 
         val defaults = listOf(
             "/stats",
@@ -222,7 +176,6 @@ class OverlayService : Service() {
         )
 
         val saved = prefs.getString("list", null)
-
         val commands = saved?.split("\n")
             ?.filter { it.isNotBlank() }
             ?: defaults
@@ -232,11 +185,9 @@ class OverlayService : Service() {
         }
 
         commands.forEach { command ->
-
             val commandButton = Button(this).apply {
                 text = command
                 textSize = 15f
-
                 setOnClickListener {
                     copyCommand(command)
                 }
@@ -244,10 +195,7 @@ class OverlayService : Service() {
 
             commandList.addView(
                 commandButton,
-                LinearLayout.LayoutParams(
-                    -1,
-                    dp(48)
-                )
+                LinearLayout.LayoutParams(-1, dp(48))
             )
         }
 
@@ -257,14 +205,9 @@ class OverlayService : Service() {
 
         box.addView(
             scroll,
-            LinearLayout.LayoutParams(
-                -1,
-                0,
-                1f
-            )
+            LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
-        // ADAUGARE COMANDA
         val input = EditText(this).apply {
             hint = "Comandă nouă, ex. /stats"
             setSingleLine(true)
@@ -278,23 +221,17 @@ class OverlayService : Service() {
             text = "+ Adaugă comandă"
 
             setOnClickListener {
-
                 val value = input.text.toString().trim()
 
                 if (value.isNotEmpty()) {
-
                     val updated = (commands + value).distinct()
 
                     prefs.edit()
-                        .putString(
-                            "list",
-                            updated.joinToString("\n")
-                        )
+                        .putString("list", updated.joinToString("\n"))
                         .apply()
 
                     hidePanel()
                     showPanel()
-
                 } else {
                     Toast.makeText(
                         this@OverlayService,
@@ -307,7 +244,6 @@ class OverlayService : Service() {
 
         box.addView(addButton)
 
-        // FEREASTRA
         panelWidth = panelWidth.coerceIn(
             dp(240),
             resources.displayMetrics.widthPixels
@@ -327,10 +263,8 @@ class OverlayService : Service() {
 
         wm.addView(box, p)
 
-        // MUTARE MENIU PRIN TITLU
         makeDraggable(title, p)
 
-        // BUTOANE REDIMENSIONARE
         smaller.setOnClickListener {
             resizePanel(-dp(40), -dp(60))
         }
@@ -339,41 +273,28 @@ class OverlayService : Service() {
             resizePanel(dp(40), dp(60))
         }
 
-        // BUTON SEPARAT DE ÎNCHIDERE
         showCloseButton()
     }
 
-    // REDIMENSIONARE MENIU
     private fun resizePanel(dw: Int, dh: Int) {
-
         val box = panel ?: return
         val p = panelParams ?: return
 
         val maxWidth = resources.displayMetrics.widthPixels
         val maxHeight = resources.displayMetrics.heightPixels
 
-        panelWidth = (panelWidth + dw).coerceIn(
-            dp(240),
-            maxWidth
-        )
-
-        panelHeight = (panelHeight + dh).coerceIn(
-            dp(300),
-            maxHeight
-        )
+        panelWidth = (panelWidth + dw).coerceIn(dp(240), maxWidth)
+        panelHeight = (panelHeight + dh).coerceIn(dp(300), maxHeight)
 
         p.width = panelWidth
         p.height = panelHeight
 
         try {
             wm.updateViewLayout(box, p)
-        } catch (_: Exception) {
-        }
+        } catch (_: Exception) {}
     }
 
-    // BUTON DE ÎNCHIDERE MUTABIL
     private fun showCloseButton() {
-
         val close = Button(this).apply {
             text = "X"
             textSize = 18f
@@ -396,42 +317,46 @@ class OverlayService : Service() {
         }
     }
 
-    // COPIERE COMANDA
+    // COPIERE SI TRIMITERE CATRE ACCESSIBILITY
     private fun copyCommand(command: String) {
-
         val clipboard = getSystemService(
             CLIPBOARD_SERVICE
         ) as ClipboardManager
 
         clipboard.setPrimaryClip(
-            ClipData.newPlainText(
-                "SA-MP command",
-                command
-            )
+            ClipData.newPlainText("SA-MP command", command)
         )
 
-        Toast.makeText(
-            this,
-            "$command copiată. Deschide chatul și lipește comanda.",
-            Toast.LENGTH_LONG
-        ).show()
+        val service = ChatAccessibilityService.instance
+
+        if (service != null) {
+            service.executeCommand(command)
+
+            Toast.makeText(
+                this,
+                "Comanda $command a fost transmisă serviciului.",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            Toast.makeText(
+                this,
+                "Comanda copiată. Activează Accessibility pentru automatizare.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
-    // ÎNCHIDERE MENIU
     private fun hidePanel() {
-
         panel?.let {
             try {
                 wm.removeView(it)
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
 
         closeButton?.let {
             try {
                 wm.removeView(it)
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
 
         panel = null
@@ -441,18 +366,15 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
-
         hidePanel()
 
         bubble?.let {
             try {
                 wm.removeView(it)
-            } catch (_: Exception) {
-            }
+            } catch (_: Exception) {}
         }
 
         bubble = null
-
         super.onDestroy()
     }
 }
