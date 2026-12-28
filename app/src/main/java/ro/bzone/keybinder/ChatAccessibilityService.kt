@@ -1,9 +1,9 @@
-
 package ro.bzone.keybinder
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -19,51 +19,77 @@ class ChatAccessibilityService : AccessibilityService() {
         }
     }
 
+    private val handler = Handler(Looper.getMainLooper())
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Ascultă evenimentele jocului.
-    }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
 
     override fun onInterrupt() {}
 
     fun executeCommand(command: String) {
-        val root = rootInActiveWindow ?: return
+        val width = resources.displayMetrics.widthPixels.toFloat()
+        val height = resources.displayMetrics.heightPixels.toFloat()
 
+        // Atinge zona de chat din partea de sus a ecranului.
+        val path = Path().apply {
+            moveTo(width / 2f, height * 0.25f)
+        }
+
+        val gesture = GestureDescription.Builder()
+            .addStroke(
+                GestureDescription.StrokeDescription(path, 0, 100)
+            )
+            .build()
+
+        dispatchGesture(gesture, object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                handler.postDelayed({
+                    writeAndSend(command)
+                }, 700)
+            }
+        }, null)
+    }
+
+    private fun writeAndSend(command: String) {
+        val root = rootInActiveWindow ?: return
         val editText = findEditable(root) ?: return
 
-        editText.performAction(
-            AccessibilityNodeInfo.ACTION_FOCUS
-        )
+        editText.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+
+        val arguments = Bundle().apply {
+            putCharSequence(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                command
+            )
+        }
 
         editText.performAction(
             AccessibilityNodeInfo.ACTION_SET_TEXT,
-            android.os.Bundle().apply {
-                putCharSequence(
-                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-                    command
-                )
-            }
+            arguments
         )
 
-        Handler(Looper.getMainLooper()).postDelayed({
+        handler.postDelayed({
             val currentRoot = rootInActiveWindow ?: return@postDelayed
+            val currentEdit = findEditable(currentRoot)
 
-            val sendButton = findSendButton(currentRoot)
-
-            sendButton?.performAction(
-                AccessibilityNodeInfo.ACTION_CLICK
-            )
-        }, 300)
+            if (currentEdit?.performAction(
+                    AccessibilityNodeInfo.ACTION_IME_ENTER
+                ) != true
+            ) {
+                findSendButton(currentRoot)?.performAction(
+                    AccessibilityNodeInfo.ACTION_CLICK
+                )
+            }
+        }, 400)
     }
 
     private fun findEditable(
         node: AccessibilityNodeInfo
     ): AccessibilityNodeInfo? {
-
         if (node.isEditable) return node
 
         for (i in 0 until node.childCount) {
@@ -71,46 +97,24 @@ class ChatAccessibilityService : AccessibilityService() {
             val result = findEditable(child)
             if (result != null) return result
         }
-
         return null
     }
 
     private fun findSendButton(
         node: AccessibilityNodeInfo
     ): AccessibilityNodeInfo? {
-
         val text = node.text?.toString()?.lowercase() ?: ""
 
         if (node.isClickable &&
-            (text == "send" || text == "trimite")) {
-            return node
-        }
+            (text == "send" || text == "trimite")
+        ) return node
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             val result = findSendButton(child)
             if (result != null) return result
         }
-
         return null
-    }
-
-    fun tap(x: Float, y: Float) {
-        val path = Path().apply {
-            moveTo(x, y)
-        }
-
-        val gesture = GestureDescription.Builder()
-            .addStroke(
-                GestureDescription.StrokeDescription(
-                    path,
-                    0,
-                    100
-                )
-            )
-            .build()
-
-        dispatchGesture(gesture, null, null)
     }
 
     override fun onDestroy() {
